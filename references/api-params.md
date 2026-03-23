@@ -90,7 +90,7 @@ Used via `tavily-python` SDK (`TavilyClient.search()`).
 |-----------|------|----------|-------------|
 | `query` | string | ✅ | Search query (max 400 chars) |
 | `max_results` | integer | — | Number of results (1–10, default 5) |
-| `search_depth` | string | — | `"basic"` or `"advanced"` (default `"advanced"`) |
+| `search_depth` | string | — | `"basic"` (1 credit) or `"advanced"` (2 credits, default) |
 | `topic` | string | — | `"general"`, `"news"`, or `"finance"` |
 | `include_domains` | list | — | Restrict to specific domains |
 | `exclude_domains` | list | — | Exclude specific domains |

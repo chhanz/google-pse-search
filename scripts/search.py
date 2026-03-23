@@ -211,10 +211,23 @@ def tavily_search(args):
     api_key = get_tavily_env()
     client = TavilyClient(api_key=api_key)
 
+    # Warn about Google-only flags that have no effect with Tavily
+    google_only = []
+    if args.gl:
+        google_only.append("--gl")
+    if args.exact:
+        google_only.append("--exact")
+    if args.exclude:
+        google_only.append("--exclude")
+    if args.start > 1:
+        google_only.append("--start")
+    if google_only:
+        print(f"Warning: {', '.join(google_only)} ignored by the Tavily provider.")
+
     kwargs = {
         "query": args.query,
         "max_results": min(max(1, args.num), 10),
-        "search_depth": "advanced",
+        "search_depth": args.depth,
     }
 
     if args.site:
@@ -240,8 +253,6 @@ def format_tavily_results(data, args):
     results = data.get("results", [])
 
     conditions = []
-    if args.lang:
-        conditions.append(f"lang:{args.lang.lower()}")
     if args.date:
         conditions.append(f"date:{args.date}")
     if args.site:
@@ -285,6 +296,8 @@ def main():
     parser.add_argument("--exclude", default="", help="Word or phrase to exclude")
     parser.add_argument("--site", default="", help="Restrict search to a specific site")
     parser.add_argument("--start", type=int, default=1, help="Start index for pagination (default: 1)")
+    parser.add_argument("--depth", choices=["basic", "advanced"], default="advanced",
+                        help="Tavily search depth (default: advanced, costs 2 credits; basic costs 1)")
     parser.add_argument("--raw", action="store_true", help="Print raw JSON response (debug)")
 
     args = parser.parse_args()

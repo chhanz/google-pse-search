@@ -53,6 +53,7 @@ python $SKILL_DIR/scripts/search.py "query" --provider tavily
 python $SKILL_DIR/scripts/search.py "query" --provider tavily --num 10
 python $SKILL_DIR/scripts/search.py "query" --provider tavily --site example.com
 python $SKILL_DIR/scripts/search.py "query" --provider tavily --date d7
+python $SKILL_DIR/scripts/search.py "query" --provider tavily --depth basic
 ```
 
 ## Options
@@ -67,6 +68,7 @@ python $SKILL_DIR/scripts/search.py "query" --provider tavily --date d7
 | `--exact PHRASE` | — | Phrase that must appear in results (Google only) |
 | `--exclude TERM` | — | Term to exclude from results (Google only) |
 | `--site SITE` | — | Restrict to a specific site |
+| `--depth` | advanced | Tavily search depth: `basic` (1 credit) or `advanced` (2 credits) |
 | `--start N` | 1 | Start index for pagination (Google only) |
 | `--raw` | — | Print raw JSON (debug) |
 
