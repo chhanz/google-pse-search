@@ -12,9 +12,21 @@ An OpenClaw agent skill for web search powered by the Google Programmable Search
 
 Set the following environment variables in `~/.openclaw/workspace/.env`:
 
+**Google PSE (default provider):**
 ```
 GOOGLE_PSE_KEY=your_api_key
 GOOGLE_CX_ID=your_cx_id
+```
+
+**Tavily (optional alternative provider):**
+```
+TAVILY_API_KEY=tvly-your_api_key
+```
+
+Install dependencies:
+```bash
+pip install requests          # required for Google PSE
+pip install tavily-python     # required for Tavily provider
 ```
 
 ## Usage

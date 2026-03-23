@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Google PSE (Programmable Search Engine) search script.
+Web search script with Google PSE and Tavily providers.
 
 Usage:
   python search.py "query"
@@ -12,10 +12,14 @@ Usage:
   python search.py "query" --site example.com
   python search.py "query" --start 11
   python search.py "query" --raw
+  python search.py "query" --provider tavily
 
 Environment variables required:
-  GOOGLE_PSE_KEY   API key
-  GOOGLE_CX_ID     Programmable Search Engine ID
+  For Google PSE (default):
+    GOOGLE_PSE_KEY   API key
+    GOOGLE_CX_ID     Programmable Search Engine ID
+  For Tavily:
+    TAVILY_API_KEY   Tavily API key
 """
 
 import argparse
@@ -150,13 +154,13 @@ def search(args):
     elif resp.status_code == 403:
         err = resp.json().get("error", {}).get("message", "")
         if "quota" in err.lower() or "limit" in err.lower():
-            print("Error: Daily quota exceeded (100 requests/day). Use duckduckgo-search as fallback.")
+            print("Error: Daily quota exceeded (100 requests/day). Use --provider tavily as fallback.")
         else:
             print(f"Error: Access denied (403). Check your API key or CX ID.")
             print(f"  Details: {err}")
         sys.exit(1)
     elif resp.status_code == 429:
-        print("Error: Rate limit exceeded (429). Use duckduckgo-search as fallback.")
+        print("Error: Rate limit exceeded (429). Use --provider tavily as fallback.")
         sys.exit(1)
     elif not resp.ok:
         print(f"Error: API error ({resp.status_code}): {resp.text[:200]}")
@@ -170,12 +174,109 @@ def search(args):
         print(format_results(data, args))
 
 
+def get_tavily_env():
+    api_key = os.environ.get("TAVILY_API_KEY")
+    if not api_key:
+        print("Error: Missing environment variable: TAVILY_API_KEY")
+        print()
+        print("Add it to ~/.openclaw/workspace/.env:")
+        print("  TAVILY_API_KEY=tvly-your_api_key")
+        sys.exit(1)
+    return api_key
+
+
+def _map_date_to_time_range(date_str):
+    """Map Google PSE dateRestrict values to Tavily time_range values."""
+    if not date_str:
+        return None
+    mapping = {
+        "d1": "day",
+        "d7": "week",
+        "w1": "week",
+        "m1": "month",
+        "m3": "month",
+        "y1": "year",
+    }
+    return mapping.get(date_str)
+
+
+def tavily_search(args):
+    try:
+        from tavily import TavilyClient
+    except ImportError:
+        print("Error: 'tavily-python' library is required for Tavily provider.")
+        print("  pip install tavily-python")
+        sys.exit(1)
+
+    api_key = get_tavily_env()
+    client = TavilyClient(api_key=api_key)
+
+    kwargs = {
+        "query": args.query,
+        "max_results": min(max(1, args.num), 10),
+        "search_depth": "advanced",
+    }
+
+    if args.site:
+        kwargs["include_domains"] = [args.site]
+
+    time_range = _map_date_to_time_range(args.date)
+    if time_range:
+        kwargs["time_range"] = time_range
+
+    try:
+        response = client.search(**kwargs)
+    except Exception as e:
+        print(f"Error: Tavily search failed: {e}")
+        sys.exit(1)
+
+    if args.raw:
+        print(json.dumps(response, ensure_ascii=False, indent=2))
+    else:
+        print(format_tavily_results(response, args))
+
+
+def format_tavily_results(data, args):
+    results = data.get("results", [])
+
+    conditions = []
+    if args.lang:
+        conditions.append(f"lang:{args.lang.lower()}")
+    if args.date:
+        conditions.append(f"date:{args.date}")
+    if args.site:
+        conditions.append(f"site:{args.site}")
+
+    lines = []
+    lines.append(f'## Search Results: "{args.query}" ({len(results)} results)')
+    if conditions:
+        lines.append(f'> Filters: {" · ".join(conditions)}')
+    lines.append("")
+
+    if not results:
+        lines.append("No results found. Try adjusting your query or removing filters.")
+        return "\n".join(lines)
+
+    for i, item in enumerate(results, 1):
+        title = item.get("title", "(no title)")
+        url = item.get("url", "")
+        snippet = item.get("content", "").replace("\n", " ").strip()
+        lines.append(f"### {i}. [{title}]({url})")
+        if snippet:
+            lines.append(snippet)
+        lines.append("")
+
+    return "\n".join(lines)
+
+
 def main():
     parser = argparse.ArgumentParser(
-        description="Google PSE web search",
+        description="Web search (Google PSE or Tavily)",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("query", help="Search query")
+    parser.add_argument("--provider", choices=["google", "tavily"], default="google",
+                        help="Search provider (default: google)")
     parser.add_argument("--num", type=int, default=5, help="Number of results (1-10, default: 5)")
     parser.add_argument("--lang", default="ko", help="Language code (default: ko, e.g. en, ja)")
     parser.add_argument("--gl", default="", help="Region code override (e.g. us, jp)")
@@ -187,7 +288,11 @@ def main():
     parser.add_argument("--raw", action="store_true", help="Print raw JSON response (debug)")
 
     args = parser.parse_args()
-    search(args)
+
+    if args.provider == "tavily":
+        tavily_search(args)
+    else:
+        search(args)
 
 
 if __name__ == "__main__":

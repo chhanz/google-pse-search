@@ -73,3 +73,47 @@ GET https://customsearch.googleapis.com/customsearch/v1
 - Paid: $5 per 1,000 queries (max 10,000/day)
 - HTTP 403 or 429 returned on quota exceeded
 - **Service discontinued for new customers after January 1, 2027** (existing customers unaffected)
+
+---
+
+# Tavily API Parameter Reference
+
+Source: https://docs.tavily.com/docs/python-sdk/tavily-search/searching
+
+## Endpoint
+
+Used via `tavily-python` SDK (`TavilyClient.search()`).
+
+## Parameters
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `query` | string | ✅ | Search query (max 400 chars) |
+| `max_results` | integer | — | Number of results (1–10, default 5) |
+| `search_depth` | string | — | `"basic"` or `"advanced"` (default `"advanced"`) |
+| `topic` | string | — | `"general"`, `"news"`, or `"finance"` |
+| `include_domains` | list | — | Restrict to specific domains |
+| `exclude_domains` | list | — | Exclude specific domains |
+| `time_range` | string | — | Time filter: `"day"`, `"week"`, `"month"`, `"year"` |
+
+## CLI Flag Mapping (--date to time_range)
+
+| `--date` value | Tavily `time_range` |
+|----------------|---------------------|
+| `d1` | `day` |
+| `d7` | `week` |
+| `w1` | `week` |
+| `m1` | `month` |
+| `m3` | `month` |
+| `y1` | `year` |
+
+## Environment Variable
+
+| Variable | Description |
+|----------|-------------|
+| `TAVILY_API_KEY` | Tavily API key (get at https://app.tavily.com) |
+
+## Quota
+
+- Free tier: 1,000 API credits/month
+- Advanced search depth costs 2 credits per query
