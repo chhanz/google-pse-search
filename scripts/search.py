@@ -221,6 +221,8 @@ def tavily_search(args):
         google_only.append("--exclude")
     if args.start > 1:
         google_only.append("--start")
+    if args.lang and args.lang != "ko":
+        google_only.append("--lang")
     if google_only:
         print(f"Warning: {', '.join(google_only)} ignored by the Tavily provider.")
 

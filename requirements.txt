@@ -1,2 +1,2 @@
-requests
-tavily-python
+requests>=2.28.0
+tavily-python>=0.3.0
